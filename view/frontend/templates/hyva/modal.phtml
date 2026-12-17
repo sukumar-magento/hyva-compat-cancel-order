@@ -1,0 +1,205 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä cancellation popup, shared by every Cancel Order button on the page.
+ * Replaces the base module's Magento_Ui modal and cancel-order.js (RequireJS/jQuery).
+ * Buttons open it by dispatching the "mage2expert-cancel-order" window event with
+ * { orderId, incrementId }. It posts to the same base-module controllers.
+ *
+ * Block data: cancel_url, popup_notice, guest_email (guest pages only).
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var HyvaCsp $hyvaCsp */
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+$guestEmail  = (string) $block->getData('guest_email');
+?>
+<div x-data="mage2expertCancelOrderModal"
+     data-cancel-url="<?= $escaper->escapeUrl((string) $block->getData('cancel_url')) ?>"
+     <?php if ($guestEmail !== ''): ?>data-email="<?= $escaper->escapeHtmlAttr($guestEmail) ?>"<?php endif; ?>
+     @mage2expert-cancel-order.window="show"
+     @keydown.escape.window="close"
+     class="mage2expert-cancel-modal contents"
+>
+    <div x-cloak
+         x-show="open"
+         x-transition.opacity
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+         @click.self="close"
+    >
+        <div x-ref="dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="mage2expert-cancel-modal-title"
+             class="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl"
+        >
+            <div class="mb-4 flex items-start justify-between gap-4">
+                <h2 id="mage2expert-cancel-modal-title" class="text-xl font-semibold">
+                    <?= $escaper->escapeHtml(__('Order Cancellation Confirmation')) ?>
+                </h2>
+                <button type="button"
+                        class="text-gray-500 hover:text-black"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
+                        @click="close"
+                >
+                    <?= $lucideIcons->xHtml('', 24, 24, ['aria-hidden' => 'true']) ?>
+                </button>
+            </div>
+            <p class="cancel-order-id mb-2">
+                <?= $escaper->escapeHtml(__('Order #')) ?>
+                <strong x-text="incrementId"></strong>
+            </p>
+            <p class="cancel-notice mb-4"><?= $escaper->escapeHtml((string) $block->getData('popup_notice')) ?></p>
+            <label for="mage2expert-cancel-modal-comment" class="mb-1 block font-medium">
+                <?= $escaper->escapeHtml(__('Reason for Cancellation')) ?>
+            </label>
+            <textarea id="mage2expert-cancel-modal-comment"
+                      name="comment"
+                      rows="4"
+                      class="form-input block w-full"
+                      placeholder="<?= $escaper->escapeHtmlAttr(__('Enter your reason (optional)')) ?>"
+                      x-ref="comment"
+                      x-model="comment"
+            ></textarea>
+            <p class="cancel-note mt-3 text-sm text-gray-700">
+                <strong><?= $escaper->escapeHtml(__('Note:')) ?></strong>
+                <?= $escaper->escapeHtml(__('Cancellation may take a bit longer to reflect in your account.')) ?>
+            </p>
+            <div class="mt-6 flex flex-wrap justify-end gap-2">
+                <button type="button" class="btn btn-secondary" @click="close">
+                    <?= $escaper->escapeHtml(__('Keep Order')) ?>
+                </button>
+                <button type="button"
+                        class="btn btn-primary"
+                        :disabled="busy"
+                        :aria-busy="busy"
+                        @click="submit"
+                >
+                    <span x-cloak x-show="busy" class="mr-2 inline-block">
+                        <?= $lucideIcons->loaderCircleHtml('animate-spin', 20, 20, ['aria-hidden' => 'true']) ?>
+                    </span>
+                    <?= $escaper->escapeHtml(__('Confirm Cancellation')) ?>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function mage2expertCancelOrderModal() {
+        const unableMessage = '<?= $escaper->escapeJs(__('Unable to cancel order.')) ?>';
+        const errorMessage = '<?= $escaper->escapeJs(__('An error occurred. Please try again.')) ?>';
+
+        const showMessage = (type, text) => {
+            if (typeof window.dispatchMessages === 'function') {
+                window.dispatchMessages([{ type: type, text: text }], type === 'success' ? 0 : 10000);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        return {
+            open: false,
+            busy: false,
+            orderId: '',
+            incrementId: '',
+            comment: '',
+
+            show(event) {
+                const detail = event.detail || {};
+
+                if (this.busy || !detail.orderId) {
+                    return;
+                }
+                this.orderId = String(detail.orderId);
+                this.incrementId = String(detail.incrementId || detail.orderId);
+                this.comment = '';
+                this.open = true;
+                this.$nextTick(() => {
+                    hyva.trapFocus(this.$refs.dialog);
+                    this.$refs.comment.focus();
+                });
+            },
+
+            close() {
+                if (!this.open || this.busy) {
+                    return;
+                }
+                this.open = false;
+                hyva.releaseFocus(this.$refs.dialog);
+            },
+
+            submit() {
+                if (this.busy || !this.orderId) {
+                    return;
+                }
+
+                const config = this.$root.dataset;
+                const body = new URLSearchParams();
+
+                body.append('order_id', this.orderId);
+                body.append('comment', this.comment || '');
+                body.append('form_key', hyva.getFormKey());
+                if (config.email) {
+                    body.append('email', config.email);
+                }
+
+                this.busy = true;
+                fetch(config.cancelUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: body
+                })
+                    .then((response) => response.json())
+                    .then((response) => {
+                        this.busy = false;
+                        this.close();
+                        if (response && response.success) {
+                            this.busy = true;
+                            showMessage('success', response.message);
+                            setTimeout(() => window.location.reload(), 2000);
+                        } else {
+                            showMessage('error', (response && response.message) || unableMessage);
+                        }
+                    })
+                    .catch(() => {
+                        this.busy = false;
+                        this.close();
+                        showMessage('error', errorMessage);
+                    });
+            }
+        };
+    }
+
+    function mage2expertCancelOrderTrigger() {
+        return {
+            open(event) {
+                const button = event.currentTarget;
+
+                this.$dispatch('mage2expert-cancel-order', {
+                    orderId: button.dataset.orderId,
+                    incrementId: button.dataset.incrementId
+                });
+            }
+        };
+    }
+
+    window.addEventListener('alpine:init', () => {
+        Alpine.data('mage2expertCancelOrderModal', mage2expertCancelOrderModal);
+        Alpine.data('mage2expertCancelOrderTrigger', mage2expertCancelOrderTrigger);
+    }, { once: true });
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

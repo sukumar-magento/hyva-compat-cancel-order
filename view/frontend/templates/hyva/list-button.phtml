@@ -1,0 +1,52 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Per-order Cancel button in Hyvä's My Orders / Recent Orders tables (order list extra actions).
+ * Uses the base module's list of cancellable orders, loaded once per page.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Mage2Expert\CancelOrder\Block\Order\History\CancelData;
+use Magento\Framework\Escaper;
+use Magento\Sales\Model\Order;
+
+/** @var CancelData $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+
+/** @var Order|null $order */
+$order = $block->getData('order');
+if (!$order || !$block->isEnabled()) {
+    return;
+}
+
+$cancellable = $block->getData('mage2expert_cancellable_orders');
+if (!is_array($cancellable)) {
+    $cancellable = json_decode($block->getCancellableOrdersJson(), true) ?: [];
+    $block->setData('mage2expert_cancellable_orders', $cancellable);
+}
+
+$incrementId = (string) $order->getIncrementId();
+$label       = __($block->getButtonLabel()) . ' ' . ltrim($order->getRealOrderId(), '0');
+?>
+<?php if (isset($cancellable[$incrementId])): ?>
+    <button type="button"
+            class="mage2expert-cancel-btn inline-block text-sm"
+            title="<?= $escaper->escapeHtmlAttr($label) ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+            data-order-id="<?= (int) $cancellable[$incrementId] ?>"
+            data-increment-id="<?= $escaper->escapeHtmlAttr($incrementId) ?>"
+            x-data="mage2expertCancelOrderTrigger"
+            @click="open"
+    >
+        <?= $lucideIcons->circleXHtml('', 24, 24, ['aria-hidden' => 'true']) ?>
+    </button>
+<?php else: ?>
+    <?= $lucideIcons->circleXHtml('text-gray-300', 24, 24, ['aria-hidden' => 'true']) ?>
+<?php endif; ?>

@@ -1,0 +1,18 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Column title part ("View / Reorder / Cancel") for Hyvä's order list extra actions.
+ * Hyvä hides the action when this outputs nothing (module disabled).
+ */
+declare(strict_types=1);
+
+use Mage2Expert\CancelOrder\Block\Order\History\CancelData;
+use Magento\Framework\Escaper;
+
+/** @var CancelData $block */
+/** @var Escaper $escaper */
+?>
+<?php if ($block->isEnabled()): ?>
+    <?= $escaper->escapeHtml(__('Cancel')) ?>
+<?php endif; ?>

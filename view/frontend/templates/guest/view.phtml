@@ -1,0 +1,146 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CancelOrder::guest/view.phtml (guest order details on the
+ * Cancel Order Request page). Same block and data as the base module; Tailwind styling and
+ * the shared Alpine.js popup instead of the LESS styles and the jQuery/Magento_Ui modal.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Mage2Expert\CancelOrder\Block\Guest\View;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var View $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+$order = $block->getOrder();
+if (!$order): ?>
+    <div class="message error">
+        <span><?= $escaper->escapeHtml(__('Unable to load order details. Please search again.')) ?></span>
+    </div>
+    <?php return; ?>
+<?php endif;
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+$cards = [
+    [__('Date Placed'), $block->getOrderDate()],
+    [__('Order Total'), $block->getOrderTotal()],
+    [__('Bill To'), $block->getBillingName()],
+];
+if ($block->getShippingName()) {
+    $cards[] = [__('Ship To'), $block->getShippingName()];
+}
+?>
+<div class="mage2expert-guest-order-view mb-8">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h2 class="text-2xl">
+            <span class="text-gray-600"><?= $escaper->escapeHtml(__('Order')) ?></span>
+            <span class="font-semibold">#<?= $escaper->escapeHtml($block->getOrderIncrementId()) ?></span>
+        </h2>
+        <span class="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium">
+            <?= $escaper->escapeHtml($block->getOrderStatusLabel()) ?>
+        </span>
+    </div>
+
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <?php foreach ($cards as [$cardLabel, $cardValue]): ?>
+            <div class="card">
+                <span class="block text-sm text-gray-600"><?= $escaper->escapeHtml($cardLabel) ?></span>
+                <span class="block font-semibold"><?= $escaper->escapeHtml($cardValue) ?></span>
+            </div>
+        <?php endforeach; ?>
+    </div>
+
+    <div class="card mb-6">
+        <h3 class="mb-4 text-xl"><?= $escaper->escapeHtml(__('Addresses')) ?></h3>
+        <div class="grid gap-6 md:grid-cols-2">
+            <div>
+                <p class="mb-2 font-semibold"><?= $escaper->escapeHtml(__('Billing Address')) ?></p>
+                <address class="not-italic">
+                    <?= /* @noEscape */ $block->getFormattedAddress($order->getBillingAddress()) ?>
+                </address>
+            </div>
+            <?php if ($order->getShippingAddress()): ?>
+                <div>
+                    <p class="mb-2 font-semibold"><?= $escaper->escapeHtml(__('Shipping Address')) ?></p>
+                    <address class="not-italic">
+                        <?= /* @noEscape */ $block->getFormattedAddress($order->getShippingAddress()) ?>
+                    </address>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="card mb-6 overflow-x-auto">
+        <h3 class="mb-4 text-xl"><?= $escaper->escapeHtml(__('Items Ordered')) ?></h3>
+        <table class="w-full">
+            <thead class="text-sm">
+                <tr class="border-b border-gray-300">
+                    <th class="p-2 text-start"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                    <th class="p-2 text-start hidden md:table-cell"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                    <th class="p-2 text-end"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                    <th class="p-2 text-end"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                    <th class="p-2 text-end"><?= $escaper->escapeHtml(__('Subtotal')) ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($block->getOrderItems() as $item): ?>
+                    <tr class="align-top even:bg-gray-100">
+                        <td class="p-2"><?= $escaper->escapeHtml($item->getName()) ?></td>
+                        <td class="p-2 hidden md:table-cell text-sm"><?= $escaper->escapeHtml($item->getSku()) ?></td>
+                        <td class="p-2 text-end">
+                            <?= $escaper->escapeHtml($block->formatPrice((float) $item->getPrice())) ?>
+                        </td>
+                        <td class="p-2 text-end"><?= (int) $item->getQtyOrdered() ?></td>
+                        <td class="p-2 text-end font-semibold">
+                            <?= $escaper->escapeHtml($block->formatPrice((float) $item->getRowTotal())) ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+            <tfoot>
+                <tr class="border-t border-gray-300">
+                    <td colspan="4" class="p-2 text-end font-semibold">
+                        <?= $escaper->escapeHtml(__('Order Total')) ?>
+                    </td>
+                    <td class="p-2 text-end font-semibold"><?= $escaper->escapeHtml($block->getOrderTotal()) ?></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>" class="btn btn-secondary">
+            <span><?= $escaper->escapeHtml(__('← Back to Search')) ?></span>
+        </a>
+        <?php if ($block->canCancelOrder()): ?>
+            <button type="button"
+                    id="mage2expert-cancel-guest-btn"
+                    class="btn btn-primary"
+                    data-order-id="<?= $escaper->escapeHtmlAttr($block->getOrderIncrementId()) ?>"
+                    data-increment-id="<?= $escaper->escapeHtmlAttr($block->getOrderIncrementId()) ?>"
+                    x-data="mage2expertCancelOrderTrigger"
+                    @click="open"
+            >
+                <?= $lucideIcons->circleXHtml('mr-1 inline-block', 20, 20, ['aria-hidden' => 'true']) ?>
+                <span><?= $escaper->escapeHtml(__($block->getButtonLabel())) ?></span>
+            </button>
+        <?php endif; ?>
+    </div>
+</div>
+<?php if ($block->canCancelOrder()): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Mage2Expert_HyvaCompatCancelOrder::hyva/modal.phtml')
+        ->addData([
+            'cancel_url'   => $block->getCancelUrl(),
+            'popup_notice' => $block->getPopupNotice(),
+            'guest_email'  => $block->getGuestEmail(),
+        ])
+        ->toHtml() ?>
+<?php endif; ?>

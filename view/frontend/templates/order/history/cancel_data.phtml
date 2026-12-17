@@ -1,0 +1,27 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CancelOrder::order/history/cancel_data.phtml (My Orders and the
+ * account dashboard). On Hyvä the per-order buttons are rendered server-side through Hyvä's
+ * order list "extra actions" (see hyva/list-button.phtml), so this block only outputs the
+ * shared confirmation popup instead of the jQuery widget that injected buttons into the table.
+ */
+declare(strict_types=1);
+
+use Mage2Expert\CancelOrder\Block\Order\History\CancelData;
+use Magento\Framework\View\Element\Template;
+
+/** @var CancelData $block */
+
+if (!$block->isEnabled()) {
+    return;
+}
+?>
+<?= $block->getLayout()->createBlock(Template::class)
+    ->setTemplate('Mage2Expert_HyvaCompatCancelOrder::hyva/modal.phtml')
+    ->addData([
+        'cancel_url'   => $block->getCancelUrl(),
+        'popup_notice' => $block->getPopupNotice(),
+    ])
+    ->toHtml() ?>

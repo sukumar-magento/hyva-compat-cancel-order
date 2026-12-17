@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Hyvä has no "header.links" / "footer_links" lists: add the link to its customer menu and footer -->
+        <referenceBlock name="header.customer.logged.in.links">
+            <block class="Mage2Expert\CancelOrder\Block\Html\CancelLink"
+                   name="mage2expert.cancel.order.header.link.hyva"
+                   template="Mage2Expert_HyvaCompatCancelOrder::hyva/header-link.phtml">
+                <arguments>
+                    <argument name="link_type" xsi:type="string">top</argument>
+                    <argument name="sort_order" xsi:type="number">1500</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+        <referenceBlock name="header.customer.logged.out.links">
+            <block class="Mage2Expert\CancelOrder\Block\Html\CancelLink"
+                   name="mage2expert.cancel.order.header.link.hyva.guest"
+                   template="Mage2Expert_HyvaCompatCancelOrder::hyva/header-link.phtml">
+                <arguments>
+                    <argument name="link_type" xsi:type="string">top</argument>
+                    <argument name="sort_order" xsi:type="number">30</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+        <referenceBlock name="footer-content">
+            <block class="Mage2Expert\CancelOrder\Block\Html\CancelLink"
+                   name="mage2expert.cancel.order.footer.link.hyva"
+                   template="Mage2Expert_HyvaCompatCancelOrder::hyva/footer-link.phtml"
+                   before="footer-cms-content">
+                <arguments>
+                    <argument name="link_type" xsi:type="string">footer</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

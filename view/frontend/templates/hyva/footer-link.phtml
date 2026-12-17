@@ -1,0 +1,21 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * "Cancel Order" link in the Hyvä footer (Luma: footer links). Hyvä's default footer has no
+ * links list to append to, so the link is rendered as its own footer column.
+ * Visibility rules (enabled, footer links, logged in / guests) are applied by the base block.
+ */
+declare(strict_types=1);
+
+use Mage2Expert\CancelOrder\Block\Html\CancelLink;
+use Magento\Framework\Escaper;
+
+/** @var CancelLink $block */
+/** @var Escaper $escaper */
+?>
+<div class="mage2expert-cancel-link w-full md:w-auto md:pr-8 md:pt-9">
+    <a href="<?= $escaper->escapeUrl($block->getHref()) ?>" class="text-base leading-6">
+        <?= $escaper->escapeHtml(__($block->getLabel())) ?>
+    </a>
+</div>

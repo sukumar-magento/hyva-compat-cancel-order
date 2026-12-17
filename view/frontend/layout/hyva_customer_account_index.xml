@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Per-order Cancel button in Hyvä's order table, via its "extra actions" extension point -->
+        <referenceBlock name="order-list-extra-action-titles">
+            <block class="Mage2Expert\CancelOrder\Block\Order\History\CancelData"
+                   name="mage2expert.cancel.order.list.title"
+                   as="mage2expert_cancel_order"
+                   template="Mage2Expert_HyvaCompatCancelOrder::hyva/list-title.phtml"/>
+        </referenceBlock>
+        <referenceBlock name="order-list-extra-action-buttons">
+            <block class="Mage2Expert\CancelOrder\Block\Order\History\CancelData"
+                   name="mage2expert.cancel.order.list.button"
+                   as="mage2expert_cancel_order"
+                   template="Mage2Expert_HyvaCompatCancelOrder::hyva/list-button.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

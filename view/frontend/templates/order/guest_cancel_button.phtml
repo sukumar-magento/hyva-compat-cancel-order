@@ -1,0 +1,46 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CancelOrder::order/guest_cancel_button.phtml
+ * (Orders and Returns guest order view). Rendered in Hyvä's "sales.order.buttons" block.
+ * The guest cancel controller looks the order up by increment ID and billing email.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Mage2Expert\CancelOrder\Block\Order\GuestCancelButton;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var GuestCancelButton $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+if (!$block->canShowCancelButton()) {
+    return;
+}
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+?>
+<button type="button"
+        id="mage2expert-cancel-guest-btn"
+        class="btn btn-secondary"
+        data-order-id="<?= $escaper->escapeHtmlAttr($block->getOrderIncrementId()) ?>"
+        data-increment-id="<?= $escaper->escapeHtmlAttr($block->getOrderIncrementId()) ?>"
+        x-data="mage2expertCancelOrderTrigger"
+        @click="open"
+>
+    <?= $lucideIcons->circleXHtml('mr-1 inline-block', 24, 24, ['aria-hidden' => 'true']) ?>
+    <span><?= $escaper->escapeHtml(__($block->getButtonLabel())) ?></span>
+</button>
+<?= $block->getLayout()->createBlock(Template::class)
+    ->setTemplate('Mage2Expert_HyvaCompatCancelOrder::hyva/modal.phtml')
+    ->addData([
+        'cancel_url'   => $block->getCancelUrl(),
+        'popup_notice' => $block->getPopupNotice(),
+        'guest_email'  => $block->getGuestEmail(),
+    ])
+    ->toHtml() ?>

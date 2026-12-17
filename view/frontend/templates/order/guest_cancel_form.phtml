@@ -1,0 +1,173 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CancelOrder::order/guest_cancel_form.phtml ("Cancel Your Order" box
+ * on Orders and Returns). Alpine.js replaces guest-cancel-form.js (RequireJS/jQuery) and posts
+ * to the same base-module controller.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Mage2Expert\CancelOrder\Block\Order\GuestCancelForm;
+use Magento\Framework\Escaper;
+
+/** @var GuestCancelForm $block */
+/** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+
+if (!$block->canShow()) {
+    return;
+}
+// phpcs:disable Generic.Files.LineLength.TooLong
+?>
+<div class="mage2expert-cancel-guest-section container my-8">
+    <div class="card">
+        <h2 class="mb-2 text-xl font-semibold"><?= $escaper->escapeHtml(__('Cancel Your Order')) ?></h2>
+        <p class="cancel-intro mb-4">
+            <?= $escaper->escapeHtml(__('To request cancellation of a guest order, enter your Order ID and the email address used to place the order.')) ?>
+        </p>
+        <form id="mage2expert-guest-cancel-form"
+              action="<?= $escaper->escapeUrl($block->getCancelUrl()) ?>"
+              method="post"
+              class="form cancel-order-form"
+              novalidate
+              x-data="mage2expertGuestCancelForm"
+              @submit.prevent="submit"
+        >
+            <?= $block->getBlockHtml('formkey') ?>
+            <fieldset class="fieldset">
+                <legend class="mb-3 font-medium"><?= $escaper->escapeHtml(__('Order Information')) ?></legend>
+                <div class="field order-id required mb-4">
+                    <label for="guest-cancel-order-id" class="label">
+                        <span><?= $escaper->escapeHtml(__('Order ID')) ?></span>
+                    </label>
+                    <div class="control">
+                        <input type="text"
+                               id="guest-cancel-order-id"
+                               name="order_id"
+                               class="form-input w-full"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('e.g. 000000123')) ?>"
+                               required/>
+                    </div>
+                </div>
+                <div class="field email required mb-4">
+                    <label for="guest-cancel-email" class="label">
+                        <span><?= $escaper->escapeHtml(__('Billing Email Address')) ?></span>
+                    </label>
+                    <div class="control">
+                        <input type="email"
+                               id="guest-cancel-email"
+                               name="email"
+                               class="form-input w-full"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('Enter your email')) ?>"
+                               required/>
+                    </div>
+                </div>
+                <div class="field comment mb-4">
+                    <label for="guest-cancel-comment" class="label">
+                        <span><?= $escaper->escapeHtml(__('Reason for Cancellation')) ?></span>
+                    </label>
+                    <div class="control">
+                        <textarea id="guest-cancel-comment"
+                                  name="comment"
+                                  class="form-input w-full"
+                                  rows="4"
+                                  placeholder="<?= $escaper->escapeHtmlAttr(__('Enter your reason (optional)')) ?>"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+            <div class="actions-toolbar">
+                <button type="submit" class="btn btn-primary" :disabled="busy">
+                    <span><?= $escaper->escapeHtml(__($block->getButtonLabel())) ?></span>
+                </button>
+            </div>
+            <div id="mage2expert-guest-cancel-messages"
+                 class="messages mt-4"
+                 role="alert"
+                 x-cloak
+                 x-show="hasMessage"
+            >
+                <div class="message" :class="messageClass">
+                    <span x-text="messageText"></span>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    function mage2expertGuestCancelForm() {
+        const requiredMessage = '<?= $escaper->escapeJs(__('Please provide your order ID and email address.')) ?>';
+        const unableMessage = '<?= $escaper->escapeJs(__('Unable to submit request.')) ?>';
+        const errorMessage = '<?= $escaper->escapeJs(__('An error occurred. Please try again.')) ?>';
+
+        return {
+            busy: false,
+            hasMessage: false,
+            messageClass: '',
+            messageText: '',
+
+            showMessage(type, text) {
+                this.messageClass = type;
+                this.messageText = text;
+                this.hasMessage = true;
+                this.$nextTick(() => {
+                    const messages = document.getElementById('mage2expert-guest-cancel-messages');
+
+                    messages.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            },
+
+            submit() {
+                const form = this.$root;
+                const orderId = form.elements.order_id.value.trim();
+                const email = form.elements.email.value.trim();
+
+                if (this.busy) {
+                    return;
+                }
+                if (!orderId || !email) {
+                    this.showMessage('error', requiredMessage);
+                    return;
+                }
+
+                const body = new URLSearchParams();
+
+                body.append('order_id', orderId);
+                body.append('email', email);
+                body.append('comment', form.elements.comment.value.trim());
+                body.append('form_key', hyva.getFormKey());
+
+                this.busy = true;
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: body
+                })
+                    .then((response) => response.json())
+                    .then((response) => {
+                        if (response && response.success) {
+                            this.showMessage('success', response.message);
+                            form.reset();
+                        } else {
+                            this.showMessage('error', (response && response.message) || unableMessage);
+                        }
+                    })
+                    .catch(() => this.showMessage('error', errorMessage))
+                    .finally(() => {
+                        this.busy = false;
+                    });
+            }
+        };
+    }
+
+    window.addEventListener(
+        'alpine:init',
+        () => Alpine.data('mage2expertGuestCancelForm', mage2expertGuestCancelForm),
+        { once: true }
+    );
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>
